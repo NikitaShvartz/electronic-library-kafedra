@@ -38,5 +38,14 @@ jobs:
       - name: Run unit tests
         run: phpunit tests
 
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
       - name: Build Docker image
-        run: docker build --tag electronic-library:ci .
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          tags: electronic-library:ci
+          load: true
+          cache-from: type=gha,scope=library-app
+          cache-to: type=gha,scope=library-app,mode=max
