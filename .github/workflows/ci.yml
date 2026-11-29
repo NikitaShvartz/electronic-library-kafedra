@@ -11,8 +11,8 @@ permissions:
   contents: read
 
 jobs:
-  checks:
-    name: Library checks
+  php:
+    name: PHP checks
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -38,6 +38,16 @@ jobs:
       - name: Run unit tests
         run: phpunit tests
 
+  docker:
+    name: Docker build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
@@ -49,3 +59,18 @@ jobs:
           load: true
           cache-from: type=gha,scope=library-app
           cache-to: type=gha,scope=library-app,mode=max
+
+  checks:
+    name: Library checks
+    if: ${{ always() }}
+    needs: [php, docker]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require both jobs to pass
+        env:
+          PHP_RESULT: ${{ needs.php.result }}
+          DOCKER_RESULT: ${{ needs.docker.result }}
+        run: |
+          printf 'PHP checks: %s\nDocker build: %s\n' "$PHP_RESULT" "$DOCKER_RESULT"
+          test "$PHP_RESULT" = success && test "$DOCKER_RESULT" = success
