@@ -8,6 +8,8 @@ use PDO;
 
 final class BookCatalog
 {
+    private const SELECT_BOOKS = 'SELECT id, title, author, available_copies FROM books';
+
     public function __construct(private readonly PDO $database)
     {
     }
@@ -16,7 +18,19 @@ final class BookCatalog
     public function listBooks(): array
     {
         return $this->database->query(
-            'SELECT id, title, author, available_copies FROM books ORDER BY id'
+            self::SELECT_BOOKS . ' ORDER BY id'
         )->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /** @return list<array{id: int, title: string, author: string, available_copies: int}> */
+    public function searchBooks(string $query): array
+    {
+        $pattern = '%' . strtr($query, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+        $statement = $this->database->prepare(
+            self::SELECT_BOOKS . " WHERE title ILIKE ? ESCAPE '!' OR author ILIKE ? ESCAPE '!' ORDER BY id"
+        );
+        $statement->execute([$pattern, $pattern]);
+
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
 }

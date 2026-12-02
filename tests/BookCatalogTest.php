@@ -31,4 +31,15 @@ final class BookCatalogTest extends TestCase
             ['id' => 2, 'title' => 'Мёртвые души', 'author' => 'Николай Гоголь', 'available_copies' => 0],
         ]];
     }
+
+    public function testSearchBindsLiteralPatternToBothFields(): void
+    {
+        $statement = $this->createMock(PDOStatement::class);
+        $statement->expects(self::once())->method('execute')->with(['%a!%!_!!%', '%a!%!_!!%'])->willReturn(true);
+        $statement->expects(self::once())->method('fetchAll')->with(PDO::FETCH_ASSOC)->willReturn([]);
+        $database = $this->createMock(PDO::class);
+        $database->expects(self::once())->method('prepare')->willReturn($statement);
+
+        self::assertSame([], (new BookCatalog($database))->searchBooks('a%_!'));
+    }
 }
