@@ -5,16 +5,22 @@ declare(strict_types=1);
 use Library\BookCatalog;
 use Library\Database;
 use Library\HealthCheck;
+use Library\LibrarianAuth;
 
 require_once __DIR__ . '/../src/Database.php';
 require_once __DIR__ . '/../src/HealthCheck.php';
 require_once __DIR__ . '/../src/BookCatalog.php';
+require_once __DIR__ . '/../src/LibrarianAuth.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 
 switch ($path) {
+    case '/librarian/login':
+    case '/librarian/session':
+        $response = LibrarianAuth::handle($path, $_SERVER['REQUEST_METHOD'] ?? 'GET');
+        break;
     case '/':
         $response = ['name' => 'Электронная библиотека кафедры'];
         break;

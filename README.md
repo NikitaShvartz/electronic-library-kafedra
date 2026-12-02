@@ -21,6 +21,12 @@ docker compose up --build
 
 Карточка книги доступна по `GET /books/{id}`. Она содержит название, автора, год издания, категорию, общее количество экземпляров и количество доступных. Для существующих записей без года или категории эти поля возвращаются как `null`. Если книги с таким ID нет, API отвечает HTTP 404 и `{"error":"not_found"}`.
 
+### Вход библиотекаря
+
+Задайте `LIBRARIAN_USERNAME` и `LIBRARIAN_PASSWORD_HASH` в локальном `.env`, затем пересоздайте контейнер приложения. Пароль должен занимать не более 72 байт. Хеш можно получить командой `docker compose run --rm --no-deps app php -r 'echo password_hash(rtrim(fgets(STDIN), "\r\n"), PASSWORD_DEFAULT), PHP_EOL;'`, введя пароль и нажав Enter. В `.env` заключите хеш в одинарные кавычки, чтобы Compose сохранил символы `$`.
+
+Отправьте `POST /librarian/login` с JSON-полями `username` и `password`. При успехе API возвращает роль `librarian` и cookie сессии. Передайте эту cookie в `GET /librarian/session`, чтобы проверить доступ. Сессия действует 30 минут. При неверных данных вход отвечает HTTP 401 без выдачи cookie.
+
 ## Документы ЛР1
 - [Видение продукта](docs/01-planning/vision.md)
 - [Карта историй](docs/01-planning/story-map.md)

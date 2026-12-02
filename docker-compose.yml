@@ -7,6 +7,8 @@ services:
       DB_NAME: ${DB_NAME:-library}
       DB_USER: ${DB_USER:-library}
       DB_PASSWORD: ${DB_PASSWORD:-library-local}
+      LIBRARIAN_USERNAME: ${LIBRARIAN_USERNAME:-}
+      LIBRARIAN_PASSWORD_HASH: ${LIBRARIAN_PASSWORD_HASH:-}
     ports:
       - "127.0.0.1:${APP_PORT:-8080}:8080"
     depends_on:
