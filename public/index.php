@@ -31,8 +31,17 @@ switch ($path) {
             break;
         }
 
+        $query = $_GET['q'] ?? '';
+        if (!is_string($query)) {
+            http_response_code(400);
+            $response = ['error' => 'invalid_query'];
+            break;
+        }
+
         try {
-            $response = (new BookCatalog(Database::connect()))->listBooks();
+            $catalog = new BookCatalog(Database::connect());
+            $query = trim($query);
+            $response = $query === '' ? $catalog->listBooks() : $catalog->searchBooks($query);
         } catch (RuntimeException) {
             error_log('Book catalog could not be loaded');
             http_response_code(503);
