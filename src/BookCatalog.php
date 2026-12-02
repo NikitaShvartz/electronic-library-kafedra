@@ -33,4 +33,16 @@ final class BookCatalog
 
         return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
+
+    public function findBook(int $id): ?array
+    {
+        $statement = $this->database->prepare(
+            'SELECT id, title, author, publication_year, category, total_copies, available_copies
+             FROM books WHERE id = ?'
+        );
+        $statement->execute([$id]);
+        $book = $statement->fetch(PDO::FETCH_ASSOC);
+
+        return $book === false ? null : $book;
+    }
 }
