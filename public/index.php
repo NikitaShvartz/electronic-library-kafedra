@@ -49,8 +49,31 @@ switch ($path) {
         }
         break;
     default:
-        http_response_code(404);
-        $response = ['error' => 'not_found'];
+        if (!is_string($path) || preg_match('~^/books/([1-9][0-9]*)$~D', $path, $matches) !== 1) {
+            http_response_code(404);
+            $response = ['error' => 'not_found'];
+            break;
+        }
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+            header('Allow: GET');
+            http_response_code(405);
+            $response = ['error' => 'method_not_allowed'];
+            break;
+        }
+
+        try {
+            $id = filter_var($matches[1], FILTER_VALIDATE_INT);
+            $book = $id === false ? null : (new BookCatalog(Database::connect()))->findBook($id);
+            if ($book === null) {
+                http_response_code(404);
+            }
+            $response = $book ?? ['error' => 'not_found'];
+        } catch (RuntimeException) {
+            error_log('Book details could not be loaded');
+            http_response_code(503);
+            $response = ['error' => 'unavailable'];
+        }
 }
 
 echo json_encode($response, JSON_UNESCAPED_UNICODE);

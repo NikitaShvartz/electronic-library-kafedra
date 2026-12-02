@@ -42,4 +42,30 @@ final class BookCatalogTest extends TestCase
 
         self::assertSame([], (new BookCatalog($database))->searchBooks('a%_!'));
     }
+
+    #[DataProvider('bookDetails')]
+    public function testFindsBookById(array|false $row): void
+    {
+        $statement = $this->createMock(PDOStatement::class);
+        $statement->expects(self::once())->method('execute')->with([1])->willReturn(true);
+        $statement->expects(self::once())->method('fetch')->with(PDO::FETCH_ASSOC)->willReturn($row);
+        $database = $this->createMock(PDO::class);
+        $database->expects(self::once())->method('prepare')->willReturn($statement);
+
+        self::assertSame($row === false ? null : $row, (new BookCatalog($database))->findBook(1));
+    }
+
+    public static function bookDetails(): iterable
+    {
+        yield 'missing book' => [false];
+        yield 'existing book' => [[
+            'id' => 1,
+            'title' => 'Капитанская дочка',
+            'author' => 'Александр Пушкин',
+            'publication_year' => 1836,
+            'category' => 'Художественная литература',
+            'total_copies' => 3,
+            'available_copies' => 2,
+        ]];
+    }
 }
