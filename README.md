@@ -15,6 +15,8 @@ docker compose up --build
 
 Для локального запуска Compose задаёт значения по умолчанию. При необходимости их можно переопределить в `.env` через `APP_PORT`, `DB_NAME`, `DB_USER` и `DB_PASSWORD`. Данные PostgreSQL хранятся в томе `postgres-data`.
 
+Каталог доступен по `GET http://localhost:8080/books`. Он возвращает JSON-массив с полями `id`, `title`, `author` и `available_copies`. В новой базе каталог пуст и отвечает `[]`. При запуске контейнер создаёт таблицу `books`, если её ещё нет.
+
 ## Документы ЛР1
 - [Видение продукта](docs/01-planning/vision.md)
 - [Карта историй](docs/01-planning/story-map.md)

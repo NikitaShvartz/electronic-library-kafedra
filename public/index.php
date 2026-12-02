@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use Library\BookCatalog;
 use Library\Database;
 use Library\HealthCheck;
 
 require_once __DIR__ . '/../src/Database.php';
 require_once __DIR__ . '/../src/HealthCheck.php';
+require_once __DIR__ . '/../src/BookCatalog.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -20,6 +22,22 @@ switch ($path) {
         $status = HealthCheck::statusCode(Database::connect(...));
         http_response_code($status);
         $response = ['status' => $status === 200 ? 'ok' : 'unavailable'];
+        break;
+    case '/books':
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+            header('Allow: GET');
+            http_response_code(405);
+            $response = ['error' => 'method_not_allowed'];
+            break;
+        }
+
+        try {
+            $response = (new BookCatalog(Database::connect()))->listBooks();
+        } catch (RuntimeException) {
+            error_log('Book catalog could not be loaded');
+            http_response_code(503);
+            $response = ['error' => 'unavailable'];
+        }
         break;
     default:
         http_response_code(404);

@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Library\Tests;
+
+use Library\BookCatalog;
+use PDO;
+use PDOStatement;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class BookCatalogTest extends TestCase
+{
+    #[DataProvider('catalogRows')]
+    public function testListsBooks(array $rows): void
+    {
+        $statement = $this->createMock(PDOStatement::class);
+        $statement->expects(self::once())->method('fetchAll')->with(PDO::FETCH_ASSOC)->willReturn($rows);
+        $database = $this->createMock(PDO::class);
+        $database->expects(self::once())->method('query')->willReturn($statement);
+
+        self::assertSame($rows, (new BookCatalog($database))->listBooks());
+    }
+
+    public static function catalogRows(): iterable
+    {
+        yield 'empty catalog' => [[]];
+        yield 'two books' => [[
+            ['id' => 1, 'title' => 'Капитанская дочка', 'author' => 'Александр Пушкин', 'available_copies' => 2],
+            ['id' => 2, 'title' => 'Мёртвые души', 'author' => 'Николай Гоголь', 'available_copies' => 0],
+        ]];
+    }
+}
