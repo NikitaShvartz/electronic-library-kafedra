@@ -33,7 +33,7 @@ switch ($path) {
         break;
     case '/books':
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-            require __DIR__ . '/../src/create-book.php';
+            $response = require __DIR__ . '/../src/create-book.php';
             break;
         }
 

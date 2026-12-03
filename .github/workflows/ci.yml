@@ -42,7 +42,7 @@ jobs:
         with:
           php-version: '8.4'
           extensions: pdo_pgsql, simplexml
-          tools: phpcs:3, phpunit:11
+          tools: phpcs:3, phpunit:11, phpstan:2.3.7
           coverage: pcov
 
       - name: Check PHP syntax
@@ -50,6 +50,9 @@ jobs:
 
       - name: Check formatting
         run: phpcs --standard=PSR12 --extensions=php public src tests
+
+      - name: Require zero PHPStan errors
+        run: phpstan analyse --no-progress
 
       - name: Run unit tests and measure business logic coverage
         run: phpunit --coverage-text --coverage-clover "$RUNNER_TEMP/coverage.xml" tests

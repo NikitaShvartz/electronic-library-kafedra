@@ -10,15 +10,13 @@ use Library\NewBook;
 header('Cache-Control: no-store');
 if (!LibrarianAuth::hasActiveSession()) {
     http_response_code(401);
-    $response = ['error' => 'authentication_required'];
-    return;
+    return ['error' => 'authentication_required'];
 }
 
 $contentType = explode(';', $_SERVER['CONTENT_TYPE'] ?? '', 2)[0];
 if (strtolower(trim($contentType)) !== 'application/json') {
     http_response_code(415);
-    $response = ['error' => 'unsupported_media_type'];
-    return;
+    return ['error' => 'unsupported_media_type'];
 }
 
 try {
@@ -36,14 +34,15 @@ try {
     $response = (new BookCatalog(Database::connect()))->addBook($book);
     http_response_code(201);
     header('Location: /books/' . $response['id']);
+    return $response;
 } catch (JsonException) {
     http_response_code(400);
-    $response = ['error' => 'invalid_request', 'message' => 'Malformed JSON'];
+    return ['error' => 'invalid_request', 'message' => 'Malformed JSON'];
 } catch (InvalidArgumentException $exception) {
     http_response_code(400);
-    $response = ['error' => 'invalid_request', 'message' => $exception->getMessage()];
+    return ['error' => 'invalid_request', 'message' => $exception->getMessage()];
 } catch (RuntimeException) {
     error_log('Book could not be created');
     http_response_code(503);
-    $response = ['error' => 'unavailable'];
+    return ['error' => 'unavailable'];
 }
