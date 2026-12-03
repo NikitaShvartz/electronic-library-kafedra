@@ -61,3 +61,14 @@ git log 1696595 --no-merges --format= --name-only -- public src | grep '\.php$' 
 python -m pip install lizard==1.26.1
 python scripts/measure_php_complexity.py
 ```
+
+## Рефакторинг маршрутов книг
+
+По задаче [#33](https://github.com/NikitaShvartz/electronic-library-kafedra/issues/33) поиск, каталог, карточка и проверка доступности перенесены в `BookRoutes`. Точка входа определяет маршрут и передаёт управление обработчику.
+
+| Участок | Максимальная сложность до | Максимальная сложность после |
+| --- | ---: | ---: |
+| `public/index.php` | 22 | 9 |
+| `src/BookRoutes.php` | — | 8 |
+
+На версии после изменения прошли 17 модульных тестов и три HTTP-сценария с отдельной PostgreSQL. Максимум по двум файлам маршрутизации теперь 9.
