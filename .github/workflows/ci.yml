@@ -41,9 +41,9 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: pdo_pgsql
+          extensions: pdo_pgsql, simplexml
           tools: phpcs:3, phpunit:11
-          coverage: none
+          coverage: pcov
 
       - name: Check PHP syntax
         run: find public src tests -name '*.php' -exec php -l '{}' +
@@ -51,8 +51,19 @@ jobs:
       - name: Check formatting
         run: phpcs --standard=PSR12 --extensions=php public src tests
 
-      - name: Run unit tests
-        run: phpunit tests
+      - name: Run unit tests and measure business logic coverage
+        run: phpunit --coverage-text --coverage-clover "$RUNNER_TEMP/coverage.xml" tests
+
+      - name: Require 70% business logic coverage
+        run: |
+          php -r '
+              $metrics = simplexml_load_file($argv[1])->project->metrics;
+              $total = (int) $metrics["statements"];
+              $covered = (int) $metrics["coveredstatements"];
+              $coverage = $total > 0 ? 100 * $covered / $total : 0;
+              printf("Business logic line coverage: %.2f%% (%d/%d)\n", $coverage, $covered, $total);
+              exit($total > 0 && $covered * 100 >= $total * 70 ? 0 : 1);
+          ' "$RUNNER_TEMP/coverage.xml"
 
       - name: Run acceptance scenarios with PostgreSQL
         env:
