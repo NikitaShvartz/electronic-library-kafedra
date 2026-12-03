@@ -28,7 +28,7 @@ final class LibrarianAuth
         }
 
         if (!$isLogin) {
-            if (isset($_COOKIE['library_session']) && self::startSession() && self::isAuthorized()) {
+            if (self::hasActiveSession()) {
                 return ['role' => 'librarian'];
             }
 
@@ -64,6 +64,11 @@ final class LibrarianAuth
         $_SESSION['librarian_until'] = time() + 1800;
 
         return ['role' => 'librarian'];
+    }
+
+    public static function hasActiveSession(): bool
+    {
+        return isset($_COOKIE['library_session']) && self::startSession() && self::isAuthorized();
     }
 
     private static function startSession(): bool

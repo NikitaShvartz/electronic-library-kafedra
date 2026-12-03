@@ -27,6 +27,8 @@ docker compose up --build
 
 Отправьте `POST /librarian/login` с JSON-полями `username` и `password`. При успехе API возвращает роль `librarian` и cookie сессии. Передайте эту cookie в `GET /librarian/session`, чтобы проверить доступ. Сессия действует 30 минут. При неверных данных вход отвечает HTTP 401 без выдачи cookie.
 
+Чтобы добавить книгу, отправьте `POST /books` с cookie сессии, заголовком `Content-Type: application/json` и полями `title`, `author` и `total_copies`. Например, `{"title":"Капитанская дочка","author":"Александр Пушкин","total_copies":3}`. При успехе API отвечает HTTP 201, возвращает созданную запись и указывает адрес карточки в `Location`. Количество доступных экземпляров при создании равно общему. При неверных полях API возвращает HTTP 400 с пояснением, без сессии — HTTP 401.
+
 ## Документы ЛР1
 - [Видение продукта](docs/01-planning/vision.md)
 - [Карта историй](docs/01-planning/story-map.md)
