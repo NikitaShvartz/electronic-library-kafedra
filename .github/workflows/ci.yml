@@ -19,6 +19,18 @@ jobs:
     name: PHP checks
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_DB: library_integration
+          POSTGRES_USER: library
+          POSTGRES_PASSWORD: integration-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U library -d library_integration"
+          --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
       - name: Check out code
         uses: actions/checkout@v5
@@ -41,6 +53,24 @@ jobs:
 
       - name: Run unit tests
         run: phpunit tests
+
+      - name: Run acceptance scenarios with PostgreSQL
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: ${{ job.services.postgres.ports[5432] }}
+          DB_NAME: library_integration
+          DB_USER: library
+          DB_PASSWORD: integration-only
+        run: |
+          php src/migrate.php
+          php -S 127.0.0.1:8080 -t public public/index.php > "$RUNNER_TEMP/library-http.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 5 --retry-connrefused http://127.0.0.1:8080/health
+          php tests/catalog-scenarios.php http://127.0.0.1:8080 || {
+            cat "$RUNNER_TEMP/library-http.log"
+            exit 1
+          }
 
   docker:
     name: Docker build
