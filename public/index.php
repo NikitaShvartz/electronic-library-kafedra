@@ -61,7 +61,7 @@ switch ($path) {
         }
         break;
     default:
-        if (!is_string($path) || preg_match('~^/books/([1-9][0-9]*)$~D', $path, $matches) !== 1) {
+        if (!is_string($path) || preg_match('~^/books/([1-9][0-9]*)(/availability)?$~D', $path, $matches) !== 1) {
             http_response_code(404);
             $response = ['error' => 'not_found'];
             break;
@@ -74,13 +74,36 @@ switch ($path) {
             break;
         }
 
+        $checkAvailability = isset($matches[2]);
+        if ($checkAvailability) {
+            header('Cache-Control: no-store');
+            if (!LibrarianAuth::hasActiveSession()) {
+                http_response_code(401);
+                $response = ['error' => 'authentication_required'];
+                break;
+            }
+        }
+
         try {
             $id = filter_var($matches[1], FILTER_VALIDATE_INT);
             $book = $id === false ? null : (new BookCatalog(Database::connect()))->findBook($id);
             if ($book === null) {
                 http_response_code(404);
+                $response = ['error' => 'not_found'];
+                break;
             }
-            $response = $book ?? ['error' => 'not_found'];
+
+            if (!$checkAvailability) {
+                $response = $book;
+                break;
+            }
+
+            $availableCopies = (int) $book['available_copies'];
+            $response = ['available' => $availableCopies > 0, 'available_copies' => $availableCopies];
+            if ($availableCopies === 0) {
+                http_response_code(409);
+                $response['error'] = 'no_available_copies';
+            }
         } catch (RuntimeException) {
             error_log('Book details could not be loaded');
             http_response_code(503);
