@@ -6,15 +6,6 @@ namespace Library;
 
 final class LibrarianAuth
 {
-    public static function matches(string $username, string $password, string $expectedUser, string $hash): bool
-    {
-        if ($expectedUser === '' || $hash === '' || strlen($password) > 72 || str_contains($password, "\0")) {
-            return false;
-        }
-
-        return password_verify($password, $hash) && hash_equals($expectedUser, $username);
-    }
-
     public static function handle(string $path, string $method): array
     {
         header('Cache-Control: no-store');
@@ -49,7 +40,7 @@ final class LibrarianAuth
 
         $expectedUser = getenv('LIBRARIAN_USERNAME') ?: '';
         $hash = getenv('LIBRARIAN_PASSWORD_HASH') ?: '';
-        if (!self::matches($username, $password, $expectedUser, $hash)) {
+        if (!LibrarianCredentials::matches($username, $password, $expectedUser, $hash)) {
             http_response_code(401);
 
             return ['error' => 'invalid_credentials'];

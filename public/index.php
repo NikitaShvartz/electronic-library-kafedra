@@ -11,6 +11,7 @@ require_once __DIR__ . '/../src/Database.php';
 require_once __DIR__ . '/../src/HealthCheck.php';
 require_once __DIR__ . '/../src/BookCatalog.php';
 require_once __DIR__ . '/../src/LibrarianAuth.php';
+require_once __DIR__ . '/../src/LibrarianCredentials.php';
 require_once __DIR__ . '/../src/NewBook.php';
 
 header('Content-Type: application/json; charset=utf-8');

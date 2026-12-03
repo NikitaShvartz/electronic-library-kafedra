@@ -1,2 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<phpunit bootstrap="tests/bootstrap.php" cacheResult="false"/>
+<phpunit bootstrap="tests/bootstrap.php" cacheResult="false">
+    <source>
+        <include>
+            <file>src/BookCatalog.php</file>
+            <file>src/LibrarianCredentials.php</file>
+            <file>src/NewBook.php</file>
+        </include>
+    </source>
+</phpunit>

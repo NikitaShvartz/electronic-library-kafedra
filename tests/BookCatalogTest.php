@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Library\Tests;
 
 use Library\BookCatalog;
+use Library\NewBook;
 use PDO;
 use PDOStatement;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -67,5 +68,19 @@ final class BookCatalogTest extends TestCase
             'total_copies' => 3,
             'available_copies' => 2,
         ]];
+    }
+
+    public function testAddsBookWithAllCopiesAvailable(): void
+    {
+        $input = ['title' => 'Dead Souls', 'author' => 'Nikolai Gogol', 'total_copies' => 3];
+        $saved = ['id' => 1] + $input + ['available_copies' => 3];
+        $statement = $this->createMock(PDOStatement::class);
+        $statement->expects(self::once())->method('execute')->with(['Dead Souls', 'Nikolai Gogol', 3, 3])
+            ->willReturn(true);
+        $statement->expects(self::once())->method('fetch')->with(PDO::FETCH_ASSOC)->willReturn($saved);
+        $database = $this->createMock(PDO::class);
+        $database->expects(self::once())->method('prepare')->willReturn($statement);
+
+        self::assertSame($saved, (new BookCatalog($database))->addBook(NewBook::fromPayload($input)));
     }
 }
