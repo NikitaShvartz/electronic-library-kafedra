@@ -11,6 +11,7 @@ require_once __DIR__ . '/../src/Database.php';
 require_once __DIR__ . '/../src/HealthCheck.php';
 require_once __DIR__ . '/../src/BookCatalog.php';
 require_once __DIR__ . '/../src/LibrarianAuth.php';
+require_once __DIR__ . '/../src/NewBook.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -30,8 +31,13 @@ switch ($path) {
         $response = ['status' => $status === 200 ? 'ok' : 'unavailable'];
         break;
     case '/books':
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            require __DIR__ . '/../src/create-book.php';
+            break;
+        }
+
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
-            header('Allow: GET');
+            header('Allow: GET, POST');
             http_response_code(405);
             $response = ['error' => 'method_not_allowed'];
             break;

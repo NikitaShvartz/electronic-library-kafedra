@@ -45,4 +45,15 @@ final class BookCatalog
 
         return $book === false ? null : $book;
     }
+
+    public function addBook(NewBook $book): array
+    {
+        $statement = $this->database->prepare(
+            'INSERT INTO books (title, author, total_copies, available_copies)
+             VALUES (?, ?, ?, ?) RETURNING id, title, author, total_copies, available_copies'
+        );
+        $statement->execute([$book->title, $book->author, $book->copies, $book->copies]);
+
+        return $statement->fetch(PDO::FETCH_ASSOC);
+    }
 }
