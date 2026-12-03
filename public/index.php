@@ -22,8 +22,10 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 switch ($path) {
     case '/librarian/login':
+        $response = LibrarianAuth::login($method);
+        break;
     case '/librarian/session':
-        $response = LibrarianAuth::handle($path, $method);
+        $response = LibrarianAuth::session($method);
         break;
     case '/':
         $response = ['name' => 'Электронная библиотека кафедры'];

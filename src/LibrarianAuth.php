@@ -6,26 +6,11 @@ namespace Library;
 
 final class LibrarianAuth
 {
-    public static function handle(string $path, string $method): array
+    public static function login(string $method): array
     {
         header('Cache-Control: no-store');
-        $isLogin = $path === '/librarian/login';
-        $allowedMethod = $isLogin ? 'POST' : 'GET';
-        if ($method !== $allowedMethod) {
-            header('Allow: ' . $allowedMethod);
-            http_response_code(405);
-
-            return ['error' => 'method_not_allowed'];
-        }
-
-        if (!$isLogin) {
-            if (self::hasActiveSession()) {
-                return ['role' => 'librarian'];
-            }
-
-            http_response_code(401);
-
-            return ['error' => 'authentication_required'];
+        if ($method !== 'POST') {
+            return self::methodNotAllowed('POST');
         }
 
         $body = file_get_contents('php://input', false, null, 0, 8193);
@@ -55,6 +40,30 @@ final class LibrarianAuth
         $_SESSION['librarian_until'] = time() + 1800;
 
         return ['role' => 'librarian'];
+    }
+
+    public static function session(string $method): array
+    {
+        header('Cache-Control: no-store');
+        if ($method !== 'GET') {
+            return self::methodNotAllowed('GET');
+        }
+
+        if (self::hasActiveSession()) {
+            return ['role' => 'librarian'];
+        }
+
+        http_response_code(401);
+
+        return ['error' => 'authentication_required'];
+    }
+
+    private static function methodNotAllowed(string $allowedMethod): array
+    {
+        header('Allow: ' . $allowedMethod);
+        http_response_code(405);
+
+        return ['error' => 'method_not_allowed'];
     }
 
     public static function hasActiveSession(): bool
