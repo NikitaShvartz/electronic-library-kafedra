@@ -3,4 +3,4 @@
 - [Стратегия ветвления и правила ревью](branching.md)
 - [Замеры и оптимизация CI](ci-optimization.md)
 
-Базовый конвейер описан в [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). Он запускается для PR в `main`, при обновлении `main` и вручную после добавления файла в основную ветку. Для защиты `main` выберите проверку `Library checks` после её первого запуска.
+Конвейер описан в [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). Он запускается для PR в `main`, при обновлении `main` и вручную. Итоговая проверка называется `Library checks`.
