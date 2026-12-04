@@ -71,7 +71,7 @@ jobs:
       - name: Run acceptance scenarios with PostgreSQL
         env:
           DB_HOST: 127.0.0.1
-          DB_PORT: ${{ job.services.postgres.ports[5432] }}
+          DB_PORT: ${{ job.services.postgres.ports['5432'] }}
           DB_NAME: library_integration
           DB_USER: library
           DB_PASSWORD: integration-only
@@ -122,3 +122,53 @@ jobs:
         run: |
           printf 'PHP checks: %s\nDocker build: %s\n' "$PHP_RESULT" "$DOCKER_RESULT"
           test "$PHP_RESULT" = success && test "$DOCKER_RESULT" = success
+
+  publish:
+    name: Publish Docker image to GHCR
+    needs: checks
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.checks.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Set image version
+        id: image
+        run: printf 'tag=ghcr.io/%s:sha-%s\n' "${GITHUB_REPOSITORY,,}" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@f4ef78c080cd8ba55a85445d5b36e214a81df20a
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish versioned image
+        id: publish
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.image.outputs.tag }}
+          cache-from: type=gha,scope=library-app
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Record published version
+        env:
+          IMAGE_TAG: ${{ steps.image.outputs.tag }}
+          IMAGE_DIGEST: ${{ steps.publish.outputs.digest }}
+        run: |
+          printf '### Published Docker image\n\n- Tag: `%s`\n- Digest: `%s`\n- Commit: `%s`\n- Run: %s\n' \
+            "$IMAGE_TAG" "$IMAGE_DIGEST" "$GITHUB_SHA" \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> "$GITHUB_STEP_SUMMARY"
