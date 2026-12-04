@@ -15,10 +15,32 @@ require_once __DIR__ . '/../src/LibrarianAuth.php';
 require_once __DIR__ . '/../src/LibrarianCredentials.php';
 require_once __DIR__ . '/../src/NewBook.php';
 
-header('Content-Type: application/json; charset=utf-8');
-
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
+if (in_array($path, ['/library.css', '/library.js'], true)) {
+    return false;
+}
+
+if ($path === '/') {
+    header('Vary: Accept');
+}
+
+if ($path === '/library' || ($path === '/' && str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'text/html'))) {
+    if ($method !== 'GET' && $method !== 'HEAD') {
+        header('Allow: GET, HEAD');
+        http_response_code(405);
+        return;
+    }
+
+    header('Content-Type: text/html; charset=utf-8');
+    if ($method === 'GET') {
+        readfile(__DIR__ . '/library.html');
+    }
+    return;
+}
+
+header('Content-Type: application/json; charset=utf-8');
 
 switch ($path) {
     case '/librarian/login':
