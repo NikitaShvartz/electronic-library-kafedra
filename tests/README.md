@@ -1,7 +1,5 @@
 # Тесты
 
-Модульные тесты запускаются командой `phpunit tests`. Для отчёта о строчном покрытии с установленным PCOV используйте `phpunit --coverage-text tests`.
-
-`catalog-scenarios.php` выполняет приёмочные сценарии каталога, поиска и карточки книги по HTTP. В CI скрипт запускается на отдельной пустой PostgreSQL после применения миграций. Он добавляет две тестовые книги и проверяет ответы приложения.
-
-Конфигурация проверок находится в [Library CI](../.github/workflows/ci.yml).
+- Модульные — `phpunit tests`.
+- Покрытие с PCOV — `phpunit --coverage-text tests`.
+- `catalog-scenarios.php` проверяет каталог, поиск и карточку по HTTP на отдельной PostgreSQL в [CI](../.github/workflows/ci.yml).

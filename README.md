@@ -1,107 +1,33 @@
 # Электронная библиотека кафедры
 
-Учебный командный проект по дисциплине «Методы оптимизации в разработке программных решений».
+PHP 8.4, PostgreSQL 17 и Docker Compose.
 
-## О продукте
-Сервис электронной библиотеки кафедры на PHP и PostgreSQL. В текущем MVP есть каталог, поиск, карточка книги, вход библиотекаря, добавление книг и проверка доступности перед выдачей.
+## Запуск
 
-## Локальный запуск
-
-```bash
-docker compose up --build
+```sh
+docker compose up --build -d
 ```
 
-Откройте `http://localhost:8080/health`. Если приложение выполняет запрос к PostgreSQL, маршрут отвечает HTTP 200 и `{"status":"ok"}`. Если подключение недоступно, он отвечает HTTP 503 и `{"status":"unavailable"}`.
+- Интерфейс — [каталог](http://localhost:8080/library).
+- API — [книги](http://localhost:8080/books), поиск `GET /books?q=Гоголь` и карточка `GET /books/{id}`.
+- Проверка базы — [health](http://localhost:8080/health).
 
-Для локального запуска Compose задаёт значения по умолчанию. При необходимости их можно переопределить в `.env` через `APP_PORT`, `DB_NAME`, `DB_USER` и `DB_PASSWORD`. Данные PostgreSQL хранятся в томе `postgres-data`.
+## Вход библиотекаря
 
-Каталог доступен по `GET http://localhost:8080/books`. Он возвращает JSON-массив с полями `id`, `title`, `author` и `available_copies`. В новой базе каталог пуст и отвечает `[]`. При запуске контейнер создаёт таблицу `books`, если её ещё нет.
+Получите хеш пароля командой ниже. Введите пароль (до 72 байт) и нажмите Enter.
 
-Для поиска передайте `q`, например `GET /books?q=Гоголь`. Поиск проверяет часть названия или имени автора без учёта регистра. Пустой запрос показывает весь каталог. Если совпадений нет, API возвращает `[]`.
-
-Карточка книги доступна по `GET /books/{id}`. Она содержит название, автора, год издания, категорию, общее количество экземпляров и количество доступных. Для существующих записей без года или категории эти поля возвращаются как `null`. Если книги с таким ID нет, API отвечает HTTP 404 и `{"error":"not_found"}`.
-
-Веб-интерфейс доступен по адресу `http://localhost:8080/library`. В нём можно искать книги и открывать карточки. После входа библиотекарю доступна форма добавления книги.
-
-### Вход библиотекаря
-
-Задайте `LIBRARIAN_USERNAME` и `LIBRARIAN_PASSWORD_HASH` в локальном `.env`, затем пересоздайте контейнер приложения. Пароль должен занимать не более 72 байт. Хеш можно получить командой `docker compose run --rm --no-deps app php -r 'echo password_hash(rtrim(fgets(STDIN), "\r\n"), PASSWORD_DEFAULT), PHP_EOL;'`, введя пароль и нажав Enter. В `.env` заключите хеш в одинарные кавычки, чтобы Compose сохранил символы `$`.
-
-Отправьте `POST /librarian/login` с JSON-полями `username` и `password`. При успехе API возвращает роль `librarian` и cookie сессии. Передайте эту cookie в `GET /librarian/session`, чтобы проверить доступ. Сессия действует 30 минут. При неверных данных вход отвечает HTTP 401 без выдачи cookie.
-
-Чтобы добавить книгу, отправьте `POST /books` с cookie сессии, заголовком `Content-Type: application/json` и полями `title`, `author` и `total_copies`. Например, `{"title":"Капитанская дочка","author":"Александр Пушкин","total_copies":3}`. При успехе API отвечает HTTP 201, возвращает созданную запись и указывает адрес карточки в `Location`. Количество доступных экземпляров при создании равно общему. При неверных полях API возвращает HTTP 400 с пояснением, без сессии — HTTP 401.
-
-Для проверки перед выдачей отправьте `GET /books/{id}/availability` с cookie библиотекаря. Если есть свободные экземпляры, API отвечает HTTP 200 и возвращает `available: true` и `available_copies`. При нулевом остатке ответ — HTTP 409 и `no_available_copies`. Для отсутствующей книги ответ — HTTP 404. Проверка только читает текущий остаток. При оформлении выдачи остаток нужно повторно проверить в транзакции.
-
-## Документы ЛР1
-- [Видение продукта](docs/01-planning/vision.md)
-- [Карта историй](docs/01-planning/story-map.md)
-- [Бэклог и критерии приёмки](docs/01-planning/backlog.md)
-- [Оценки Planning Poker и PERT](docs/01-planning/estimates.md)
-- [WSJF и задача о рюкзаке](docs/01-planning/prioritization.md)
-- [План релиза, CPM и Монте-Карло](docs/01-planning/release-plan.md)
-- [Процесс команды, WIP, DoR/DoD](docs/01-planning/process.md)
-- [Рабочее соглашение](docs/01-planning/team-agreement.md)
-- [Подготовка к защите: контрольные вопросы](docs/01-planning/defense-notes.md)
-
-## Документы ЛР2 и ЛР3
-
-- [ЛР2. Ветвление, CI и замеры оптимизаций](docs/02-pipeline/README.md)
-- [ЛР3. Тесты, качество, технический долг, производительность и публикация](docs/03-quality/README.md)
-
-## Структура
-- `docs/01-planning/` — ЛР1;
-- `docs/02-pipeline/` — материалы ЛР2;
-- `docs/03-quality/` — материалы ЛР3;
-- `docs/04-metrics/` — материалы ЛР4;
-- `data/` — исходные CSV и параметры модели;
-- `scripts/` — воспроизводимые расчёты и помощник для создания GitHub issues;
-- `public/` и `src/` — точка входа HTTP и модули приложения;
-- `tests/` и `load/` — тесты и нагрузочные сценарии.
-
-## Повторить расчёты
-Требуется Python 3.9+; сторонние библиотеки не нужны.
-
-```bash
-python scripts/release_planner.py
-python scripts/pert_cpm.py
-python scripts/monte_carlo.py
+```sh
+docker compose run --rm --no-deps app php -r 'echo password_hash(rtrim(fgets(STDIN), "\r\n"), PASSWORD_DEFAULT), PHP_EOL;'
 ```
 
-Скрипты читают `data/` и записывают воспроизводимые результаты в CSV; `pert_cpm.py` обновляет рисунок `docs/01-planning/network.svg`.
+Задайте `LIBRARIAN_USERNAME` и `LIBRARIAN_PASSWORD_HASH` в `.env`. Хеш заключите в одинарные кавычки. Повторите `docker compose up -d`.
 
-## Трекер задач
+После входа в интерфейсе можно добавить книгу. Для работы через API используйте `POST /librarian/login` с полями `username`, `password`. Затем отправляйте cookie с `POST /books` (`title`, `author`, `total_copies`) или `GET /books/{id}/availability`.
 
-Задачи ведутся в GitHub Issues, доска проекта — GitHub Projects.
+## Материалы
 
-Статусы доски: `Backlog → Ready → In Progress → Review → Done`.
-
-**Ссылка на доску:** [GitHub Projects](https://github.com/users/NikitaShvartz/projects/1/views/1)
-
-Для настройки меток и создания задач из `data/issues.csv` используются команды:
-
-```bash
-bash scripts/setup_github_labels.sh
-python scripts/create_github_issues.py
-```
-
-Скрипт создания Issues пропускает задачи с уже существующими заголовками. Перед запуском необходимо проверить CSV и согласованные оценки команды.
-
-## Исходный контрольный список ЛР1
-1. Проверить актуальность имён участников, ссылки на репозиторий и доску.
-2. Подтвердить дату защиты ЛР3; в модели временно принято 28.12.2026.
-3. Провести реальный Planning Poker и обновить `data/estimation_rounds.csv`, `data/stories.csv` и документы.
-4. Проверить наличие всех Issues, настройки доски и соблюдение WIP-лимитов.
-5. Повторить скрипты и убедиться, что результаты совпадают с документами.
-6. Проверить критерии приёмки и ограничения MVP с напарником.
-7. После проверки создать тег `lab1`:
-
-```bash
-git add .
-git commit -m "docs: complete lab 1 planning"
-git tag lab1
-git push origin main --tags
-```
-
-## Статус
-Документы содержат подготовленную учебную модель. Синтетические данные пропускной способности и предложенные оценки должны быть заменены реальными данными команды по мере их появления.
+- [ЛР1 · Планирование](docs/01-planning/README.md)
+- [ЛР2 · Git и CI](docs/02-pipeline/README.md)
+- [ЛР3 · Тесты, качество, нагрузка и публикация](docs/03-quality/README.md)
+- [ЛР4 · Метрики](docs/04-metrics/README.md)
+- [Доска задач](https://github.com/users/NikitaShvartz/projects/1/views/1)
