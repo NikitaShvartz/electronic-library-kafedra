@@ -10,7 +10,7 @@
 ```bash
 docker compose up --build
 ```
-
+ааааа
 Откройте `http://localhost:8080/health`. Если приложение выполняет запрос к PostgreSQL, маршрут отвечает HTTP 200 и `{"status":"ok"}`. Если подключение недоступно, он отвечает HTTP 503 и `{"status":"unavailable"}`.
 
 Для локального запуска Compose задаёт значения по умолчанию. При необходимости их можно переопределить в `.env` через `APP_PORT`, `DB_NAME`, `DB_USER` и `DB_PASSWORD`. Данные PostgreSQL хранятся в томе `postgres-data`.
